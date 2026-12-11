@@ -568,7 +568,7 @@
         ];
 
         // Global State
-        let currentPlanetIndex = 1; // Start at Mercury
+        let currentPlanetIndex = 0; // cyclePlanet() selects Mercury during initialization
         let speedMultiplier = 1; 
         let isGestureEnabled = true; 
         let isDragging = false; 
@@ -653,8 +653,8 @@
         // NEW: Data Overlay Toggle Logic
         dataOverlayToggle.addEventListener('change', (e) => {
             isDataOverlayVisible = e.target.checked;
-            // Instantly update the visibility of the label
-            floatingLabel.style.opacity = isDataOverlayVisible ? '1' : '0';
+            if (!isDataOverlayVisible) floatingLabel.style.opacity = '0';
+            // When enabled, animate() decides visibility from the target's projected position.
         });
         
         function resetView() {
@@ -666,6 +666,7 @@
 
         // --- MOUSE WHEEL ZOOM CONTROL ---
         document.addEventListener('wheel', (event) => {
+            if (event.target.closest('input, select, button, label')) return;
             event.preventDefault(); 
             
             const sensitivity = 0.05;
@@ -684,13 +685,13 @@
             speedMultiplier = Math.min(parseFloat(speedSlider.value) * 5, parseFloat(speedSlider.value) + (100 - cameraDistance) * 0.05);
             
             flashAction(event.deltaY < 0 ? "ZOOM IN" : "ZOOM OUT");
-        });
+        }, { passive: false });
 
 
         // --- KEYBOARD CONTROL HANDLER ---
         document.addEventListener('keydown', (event) => {
-            // Allow keyboard control even if gesture is enabled, if Shift is pressed (for power users)
-            if (isGestureEnabled && !event.shiftKey) return; 
+            // Keep the documented arrow-key controls available in both gesture and manual modes.
+            if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.code)) return; 
 
             if (event.code === 'ArrowRight') {
                 event.preventDefault(); 
@@ -792,8 +793,8 @@
             if (!isDragging) return;
 
             // Determine client coordinates (works for MouseEvent and single Touch object)
-            const clientX = eventOrTouch.clientX || eventOrTouch.touches?.[0]?.clientX;
-            const clientY = eventOrTouch.clientY || eventOrTouch.touches?.[0]?.clientY;
+            const clientX = eventOrTouch.clientX ?? eventOrTouch.touches?.[0]?.clientX;
+            const clientY = eventOrTouch.clientY ?? eventOrTouch.touches?.[0]?.clientY;
 
             if (clientX === undefined || clientY === undefined) return;
             
@@ -813,8 +814,10 @@
                 
             } else {
                 // If zoomed out (Solar System View), just rotate the background stars.
-                starField.rotation.y -= deltaX * rotateSpeed * 0.5;
-                starField.rotation.x = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, starField.rotation.x - deltaY * rotateSpeed * 0.5));
+                if (starField) {
+                    starField.rotation.y -= deltaX * rotateSpeed * 0.5;
+                    starField.rotation.x = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, starField.rotation.x - deltaY * rotateSpeed * 0.5));
+                }
             }
 
             previousMousePosition = {
@@ -881,7 +884,7 @@
             // Renderer
             renderer = new THREE.WebGLRenderer({ antialias: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.shadowMap.enabled = true; 
             container.appendChild(renderer.domElement);
 
@@ -1236,54 +1239,65 @@
 
         // --- 5. GESTURE RECOGNITION (MediaPipe) ---
         
-        function setupMediaPipe() {
-            const hands = new Hands({locateFile: (file) => {
-                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
-            }});
-
-            hands.setOptions({
-                maxNumHands: 1,
-                modelComplexity: 1,
-                minDetectionConfidence: 0.7,
-                minTrackingConfidence: 0.7
-            });
-
-            hands.onResults(onResults);
-
-            const cameraUtils = new Camera(videoElement, {
-                onFrame: async () => {
-                    await hands.send({image: videoElement});
-                },
-                width: 320,
-                height: 240
-            });
-            cameraUtils.start();
-
-            function onResults(results) {
-                if (isGestureEnabled) {
-                    statusElement.innerText = "Tracking Active";
-                    statusElement.style.color = "#4db8ff";
-
-                    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-                        const landmarks = results.multiHandLandmarks[0];
-                        const gesture = detectGesture(landmarks);
-                        handleGestureAction(gesture, 'GESTURE');
-                    } else {
-                         document.querySelectorAll('.guide-item').forEach(el => el.classList.remove('active-gesture'));
-                         if (cameraDistance < 40) {
-                              // Reset view when hand leaves the frame and we are zoomed in
-                              resetView();
-                              flashAction("RESET (NO HAND)");
-                         }
-                    }
-                } else {
-                     statusElement.innerText = "Tracking Disabled (Manual)";
-                     statusElement.style.color = "#ff6666";
-                     document.querySelectorAll('.guide-item').forEach(el => el.classList.remove('active-gesture'));
+        async function setupMediaPipe() {
+            try {
+                if (typeof Hands !== 'function' || typeof Camera !== 'function') {
+                    throw new Error('MediaPipe scripts did not load.');
                 }
+
+                const hands = new Hands({locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                }});
+
+                hands.setOptions({
+                    maxNumHands: 1,
+                    modelComplexity: 1,
+                    minDetectionConfidence: 0.7,
+                    minTrackingConfidence: 0.7
+                });
+
+                hands.onResults(onResults);
+
+                const cameraUtils = new Camera(videoElement, {
+                    onFrame: async () => {
+                        await hands.send({image: videoElement});
+                    },
+                    width: 320,
+                    height: 240
+                });
+
+                await cameraUtils.start();
+                if (isGestureEnabled) {
+                    statusElement.innerText = 'Camera ready - show one hand';
+                    statusElement.style.color = '#4db8ff';
+                }
+
+                function onResults(results) {
+                    if (isGestureEnabled) {
+                        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                            statusElement.innerText = 'Tracking Active';
+                            statusElement.style.color = '#4db8ff';
+                            const landmarks = results.multiHandLandmarks[0];
+                            const gesture = detectGesture(landmarks);
+                            handleGestureAction(gesture, 'GESTURE');
+                        } else {
+                            statusElement.innerText = 'Tracking Active - No Hand Detected';
+                            document.querySelectorAll('.guide-item').forEach(el => el.classList.remove('active-gesture'));
+                        }
+                    } else {
+                        statusElement.innerText = 'Tracking Disabled (Manual)';
+                        statusElement.style.color = '#ff6666';
+                        document.querySelectorAll('.guide-item').forEach(el => el.classList.remove('active-gesture'));
+                    }
+                }
+            } catch (error) {
+                console.error('Hand tracking could not be started:', error);
+                isGestureEnabled = false;
+                gestureToggle.checked = false;
+                statusElement.innerText = 'Hand tracking unavailable - use mouse, touch, or keyboard';
+                statusElement.style.color = '#ff6666';
             }
         }
-
         function detectGesture(landmarks) {
             const indexExtended = landmarks[8].y < landmarks[6].y;
             const middleExtended = landmarks[12].y < landmarks[10].y;
