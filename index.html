@@ -601,7 +601,8 @@
         let mediaPipeCamera = null;
         let mediaPipeStartPromise = null;
         let mediaPipeReady = false;
-        let lookAtTarget = new THREE.Vector3(); 
+        let lookAtTarget = new THREE.Vector3();
+        const animationClock = new THREE.Clock(); 
         
         // MediaPipe & UI Variables
         const videoElement = document.getElementById('input_video');
@@ -1111,6 +1112,9 @@
         // --- 3. ANIMATION LOOP ---
         function animate() {
             requestAnimationFrame(animate);
+            // Scale motion to elapsed time (60 FPS baseline) and cap tab-resume jumps.
+            const frameScale = Math.min(animationClock.getDelta(), 0.05) * 60;
+            const cameraLerpFactor = 1 - Math.pow(0.9, frameScale);
 
             // Only update rotations and orbits if the simulation is NOT paused
             if (!isPaused) { 
@@ -1120,7 +1124,7 @@
 
                 if (!isDragging && cameraDistance >= ZOOM_THRESHOLD) {
                     // Solar System View or Sun: Rotate the starfield slowly for motion feel
-                    starField.rotation.y += 0.0001;
+                    starField.rotation.y += 0.0001 * frameScale;
                 }
 
                 if(sunGlow) {
@@ -1130,19 +1134,19 @@
 
                 // Animate Planets
                 planets.forEach((p) => {
-                    p.mesh.rotation.y += 0.005 * speedMultiplier;
+                    p.mesh.rotation.y += 0.005 * speedMultiplier * frameScale;
                     
                     if (p.atmosphere) {
-                        p.atmosphere.rotation.y += 0.002 * speedMultiplier;
+                        p.atmosphere.rotation.y += 0.002 * speedMultiplier * frameScale;
                     }
 
                     if (p.data.distance > 0) {
-                        p.group.rotation.y += p.data.speed * speedMultiplier;
+                        p.group.rotation.y += p.data.speed * speedMultiplier * frameScale;
                     }
 
                     if (p.moons && p.moons.length > 0) {
                         p.moons.forEach(moon => {
-                            moon.pivot.rotation.y += moon.speed * speedMultiplier;
+                            moon.pivot.rotation.y += moon.speed * speedMultiplier * frameScale;
                         });
                     }
                 });
@@ -1189,10 +1193,10 @@
                 }
                 
                 // 2. Smoothly move the camera toward the target position
-                camera.position.lerp(targetCameraPosition, 0.1); 
+                camera.position.lerp(targetCameraPosition, cameraLerpFactor); 
                 
                 // 3. Smoothly lookAt the planet's center
-                lookAtTarget.lerp(targetPos, 0.1);
+                lookAtTarget.lerp(targetPos, cameraLerpFactor);
                 camera.lookAt(lookAtTarget);
 
                 // 4. Update Floating Label Position
