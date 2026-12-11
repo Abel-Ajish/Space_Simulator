@@ -421,6 +421,13 @@
     </div>
 
     <script>
+        if (typeof THREE === 'undefined') {
+            const status = document.getElementById('status');
+            status.innerText = 'Three.js could not be loaded. Check your connection and refresh.';
+            status.style.color = '#ff6666';
+            throw new Error('Three.js failed to load.');
+        }
+
         // --- UI SCALING LOGIC ---
         const root = document.documentElement;
         const scaleSlider = document.getElementById('scale-slider');
@@ -912,7 +919,14 @@
             camera.position.set(0, 30, 80);
 
             // Renderer
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+            } catch (error) {
+                console.error('WebGL renderer could not be initialized:', error);
+                statusElement.innerText = 'WebGL is unavailable in this browser or device. Try enabling hardware acceleration.';
+                statusElement.style.color = '#ff6666';
+                return false;
+            }
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.shadowMap.enabled = true; 
@@ -952,6 +966,7 @@
 
             // Start Animation Loop
             animate();
+            return true;
         }
 
         // NEW FUNCTION: Populate the select dropdown
@@ -1438,9 +1453,14 @@
         }
 
         // --- INIT ---
-        initThreeJS();
-        setupMediaPipe();
-        cyclePlanet(); // Initial planet setup and info update
+        if (initThreeJS()) {
+            setupMediaPipe();
+            cyclePlanet(); // Initial planet setup and info update
+        } else {
+            isGestureEnabled = false;
+            gestureToggle.checked = false;
+            gestureToggle.disabled = true;
+        }
 
     </script>
 </body>
