@@ -690,7 +690,7 @@
             cameraDistance = Math.max(minZoomDistance, Math.min(200, cameraDistance)); 
 
             // Adjust speed multiplier proportionally to camera distance
-            speedMultiplier = Math.min(parseFloat(speedSlider.value) * 5, parseFloat(speedSlider.value) + (100 - cameraDistance) * 0.05);
+            speedMultiplier = Math.max(0.1, Math.min(parseFloat(speedSlider.value) * 5, parseFloat(speedSlider.value) + (100 - cameraDistance) * 0.05));
             
             flashAction(event.deltaY < 0 ? "ZOOM IN" : "ZOOM OUT");
         }, { passive: false });
@@ -906,6 +906,8 @@
             container.addEventListener('touchstart', onTouchStart, { passive: false });
             window.addEventListener('touchmove', onTouchMove, { passive: false });
             window.addEventListener('touchend', onTouchEnd, false);
+            window.addEventListener('touchcancel', () => { isDragging = false; }, false);
+            window.addEventListener('blur', onMouseUp, false);
             // ---------------------------------
 
             // Lighting (Ambient still needed)
