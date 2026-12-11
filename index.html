@@ -10,8 +10,6 @@
     
     <!-- MediaPipe Hands & Camera Utils -->
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
     <style>
@@ -595,12 +593,11 @@
         // Three.js Variables
         let scene, camera, renderer;
         let planets = []; 
-        let sunMesh, sunGlow;
+        let sunGlow;
         let starField;
         let mediaPipeHands = null;
         let mediaPipeCamera = null;
         let mediaPipeStartPromise = null;
-        let mediaPipeReady = false;
         let lookAtTarget = new THREE.Vector3();
         const animationClock = new THREE.Clock(); 
         
@@ -989,7 +986,6 @@
                     const glowMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.25, side: THREE.BackSide });
                     sunGlow = new THREE.Mesh(glowGeo, glowMat);
                     planet.add(sunGlow);
-                    sunMesh = planet;
                     
                     sunMesh.add(pointLight); 
 
@@ -1282,7 +1278,7 @@
                                     statusElement.style.color = '#4db8ff';
                                     const landmarks = results.multiHandLandmarks[0];
                                     const gesture = detectGesture(landmarks);
-                                    handleGestureAction(gesture, 'GESTURE');
+                                    handleGestureAction(gesture);
                                 } else {
                                     statusElement.innerText = 'Tracking Active - No Hand Detected';
                                     document.querySelectorAll('.guide-item').forEach(el => el.classList.remove('active-gesture'));
@@ -1309,12 +1305,10 @@
                         return;
                     }
 
-                    mediaPipeReady = true;
                     statusElement.innerText = 'Camera ready - show one hand';
                     statusElement.style.color = '#4db8ff';
                 } catch (error) {
                     console.error('Hand tracking could not be started:', error);
-                    mediaPipeReady = false;
                     isGestureEnabled = false;
                     gestureToggle.checked = false;
                     statusElement.innerText = 'Hand tracking unavailable - use mouse, touch, or keyboard';
@@ -1328,7 +1322,6 @@
         }
 
         async function stopMediaPipe() {
-            mediaPipeReady = false;
             try {
                 if (mediaPipeCamera) await mediaPipeCamera.stop();
             } catch (error) {
@@ -1359,7 +1352,7 @@
             return "NONE";
         }
 
-        function handleGestureAction(gesture, source) {
+        function handleGestureAction(gesture) {
             const now = Date.now();
             
             document.querySelectorAll('.guide-item').forEach(el => el.classList.remove('active-gesture'));
