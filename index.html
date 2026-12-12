@@ -1026,7 +1026,7 @@
                     sunGlow = new THREE.Mesh(glowGeo, glowMat);
                     planet.add(sunGlow);
                     
-                    sunMesh.add(pointLight); 
+                    planet.add(pointLight); 
 
                 } else {
                     const texture = createPlanetTexture(data.type, data.color, data.color2);
