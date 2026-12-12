@@ -693,6 +693,13 @@
             // When enabled, animate() decides visibility from the target's projected position.
         });
         
+        function getMinimumCameraDistance() {
+            const targetPlanet = planets[currentPlanetIndex];
+            const radius = targetPlanet ? targetPlanet.data.size : 1;
+            // Leave enough room for the near plane and smooth camera movement.
+            return Math.max(4, radius * 2.2);
+        }
+
         function resetView() {
             cameraDistance = 40; 
             orbitAzimuth = 0;
@@ -709,10 +716,8 @@
             // Zoom amount is proportional to current distance (smoother change)
             cameraDistance += event.deltaY * sensitivity * (cameraDistance / 20); 
             
-            // --- DYNAMIC ZOOM CLAMPING LOGIC (The fix for clipping) ---
-            const targetPlanetSize = planets[currentPlanetIndex] ? planets[currentPlanetIndex].data.size : 1;
-            // Min distance must be 1.5x the size to prevent clipping
-            const minZoomDistance = targetPlanetSize * 1.5; 
+            // Keep the camera comfortably outside the planet's surface.
+            const minZoomDistance = getMinimumCameraDistance(); 
             
             // Clamp the distance
             cameraDistance = Math.max(minZoomDistance, Math.min(200, cameraDistance)); 
@@ -1230,7 +1235,20 @@
                 }
                 
                 // 2. Smoothly move the camera toward the target position
-                camera.position.lerp(targetCameraPosition, cameraLerpFactor); 
+                camera.position.lerp(targetCameraPosition, cameraLerpFactor);
+
+                // Final collision guard: smoothing or a planet switch must never
+                // leave the camera inside (or too close to) the selected planet.
+                if (currentPlanetIndex !== 0 && cameraDistance < ZOOM_THRESHOLD) {
+                    const safeDistance = getMinimumCameraDistance();
+                    const cameraFromPlanet = camera.position.clone().sub(targetPos);
+                    if (cameraFromPlanet.lengthSq() < safeDistance * safeDistance) {
+                        if (cameraFromPlanet.lengthSq() < 0.000001) {
+                            cameraFromPlanet.set(0, 0, 1);
+                        }
+                        camera.position.copy(targetPos).add(cameraFromPlanet.normalize().multiplyScalar(safeDistance));
+                    }
+                }
                 
                 // 3. Smoothly lookAt the planet's center
                 lookAtTarget.lerp(targetPos, cameraLerpFactor);
@@ -1411,9 +1429,8 @@
             else if (gesture === "FIST") {
                 guideZoom.classList.add('active-gesture');
                 
-                // --- DYNAMIC ZOOM CLAMPING LOGIC (Gesture) ---
-                const targetPlanetSize = planets[currentPlanetIndex] ? planets[currentPlanetIndex].data.size : 1;
-                const minZoomDistance = targetPlanetSize * 1.5; 
+                // Use the same safe distance as mouse-wheel zoom.
+                const minZoomDistance = getMinimumCameraDistance(); 
 
                 if (cameraDistance > minZoomDistance) { 
                     cameraDistance = Math.max(minZoomDistance, cameraDistance - 2); 
