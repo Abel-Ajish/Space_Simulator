@@ -759,57 +759,123 @@
         });
         
         // --- 1. TEXTURE GENERATION (Procedural) ---
-        function createPlanetTexture(type, colorHex, color2Hex) {
+        function createPlanetTexture(name, colorHex, color2Hex) {
+            // Deterministic, high-resolution procedural maps keep the simulator
+            // self-contained while adding surface detail without large downloads.
+            const width = 1024, height = 512;
             const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
+            canvas.width = width;
+            canvas.height = height;
             const ctx = canvas.getContext('2d');
-            
-            ctx.fillStyle = colorHex;
-            ctx.fillRect(0, 0, 512, 512);
+            const image = ctx.createImageData(width, height);
+            const base = new THREE.Color(colorHex);
+            const accent = new THREE.Color(color2Hex || colorHex);
+            let seed = name.split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 17);
+            const random = () => {
+                seed = (seed * 1664525 + 1013904223) >>> 0;
+                return seed / 4294967296;
+            };
+            const clamp = (v) => Math.max(0, Math.min(255, v));
+            const smoothNoise = (x, y, scale) => {
+                const ix = Math.floor(x / scale), iy = Math.floor(y / scale);
+                const fx = (x / scale) - ix, fy = (y / scale) - iy;
+                const hash = (a, b) => {
+                    let n = (a * 374761393 + b * 668265263 + seed) | 0;
+                    n = Math.imul(n ^ (n >>> 13), 1274126177);
+                    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+                };
+                const a = hash(ix, iy), b = hash(ix + 1, iy);
+                const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+                const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+                return (a * (1-u) + b*u) * (1-v) + (c*(1-u) + d*u)*v;
+            };
 
-            if (type === 'gas') {
-                ctx.filter = 'blur(4px)';
-                for (let i = 0; i < 20; i++) {
-                    ctx.fillStyle = color2Hex;
-                    ctx.globalAlpha = Math.random() * 0.5 + 0.2;
-                    const y = Math.random() * 512;
-                    const h = Math.random() * 50 + 20;
-                    ctx.fillRect(0, y, 512, h);
-                }
-                for(let i=0; i<3; i++) {
-                    ctx.fillStyle = color2Hex;
-                    ctx.globalAlpha = 0.6;
-                    ctx.beginPath();
-                    ctx.ellipse(Math.random()*512, Math.random()*512, Math.random()*40+20, Math.random()*20+10, 0, 0, Math.PI*2);
-                    ctx.fill();
-                }
-            } else if (type === 'terrestrial') {
-                ctx.filter = 'blur(2px)';
-                for (let i = 0; i < 60; i++) {
-                    ctx.fillStyle = color2Hex;
-                    ctx.globalAlpha = Math.random() * 0.7 + 0.3;
-                    const x = Math.random() * 512;
-                    const y = Math.random() * 512;
-                    const r = Math.random() * 60 + 10;
-                    ctx.beginPath();
-                    ctx.arc(x, y, r, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            } else if (type === 'moon') {
-                 for (let i = 0; i < 100; i++) {
-                    ctx.fillStyle = '#888888';
-                    ctx.globalAlpha = Math.random() * 0.3 + 0.1;
-                    const x = Math.random() * 512;
-                    const y = Math.random() * 512;
-                    const r = Math.random() * 10 + 2;
-                    ctx.beginPath();
-                    ctx.arc(x, y, r, 0, Math.PI * 2);
-                    ctx.fill();
+            const isEarth = name === 'Earth';
+            const isGas = ['Jupiter', 'Saturn', 'Uranus', 'Neptune'].includes(name);
+            const isStar = name === 'Sun';
+            const isMoon = name === 'moon';
+
+            for (let y = 0; y < height; y++) {
+                const latitude = Math.abs(y / height - 0.5) * 2;
+                for (let x = 0; x < width; x++) {
+                    const n = smoothNoise(x, y, isGas ? 22 : 30) * 0.58 +
+                              smoothNoise(x, y, 7) * 0.27 + random() * 0.15;
+                    const i = (y * width + x) * 4;
+                    let r, g, b;
+
+                    if (isGas) {
+                        // Atmospheric belts, turbulent swirls and subtle storm bands.
+                        const wave = Math.sin(y * (name === 'Jupiter' ? 0.105 : 0.075) +
+                            Math.sin(x * 0.012 + n * 5) * 2.8 + n * 4);
+                        const belt = 0.5 + 0.5 * wave;
+                        const mix = Math.max(0, Math.min(1, belt * 0.58 + n * 0.42));
+                        r = base.r * 255 * (1-mix) + accent.r * 255 * mix;
+                        g = base.g * 255 * (1-mix) + accent.g * 255 * mix;
+                        b = base.b * 255 * (1-mix) + accent.b * 255 * mix;
+                        const storm = Math.pow(Math.max(0, Math.sin(x*0.018 + y*0.027 + n*8)), 12);
+                        if (name === 'Jupiter') { r += storm*48; g += storm*15; b -= storm*8; }
+                        if (name === 'Neptune') { b += storm*24; }
+                    } else if (isEarth) {
+                        // Broad continent-like land masses with fractal coast detail.
+                        const continents = smoothNoise(x, y, 105)*0.48 +
+                            smoothNoise(x, y, 42)*0.32 + smoothNoise(x, y, 15)*0.20;
+                        const land = continents > 0.49 + latitude*0.10;
+                        const polar = latitude > 0.88;
+                        if (polar) {
+                            r = 205 + n*35; g = 218 + n*30; b = 230 + n*25;
+                        } else if (land) {
+                            const desert = smoothNoise(x+170, y+90, 60) > 0.66;
+                            r = desert ? 142+n*45 : 42+n*34;
+                            g = desert ? 112+n*35 : 105+n*65;
+                            b = desert ? 67+n*25 : 48+n*35;
+                        } else {
+                            r = 8+n*18; g = 42+n*42; b = 105+n*85;
+                        }
+                        // Fine cloud wisps across ocean and land.
+                        const cloud = smoothNoise(x+900, y+400, 28)*0.55 +
+                                      smoothNoise(x+900, y+400, 9)*0.45;
+                        if (cloud > 0.73) {
+                            const c = Math.min(0.72, (cloud-0.73)*2.0);
+                            r = r*(1-c)+235*c; g = g*(1-c)+242*c; b = b*(1-c)+250*c;
+                        }
+                    } else if (isMoon || name === 'Mercury' || name === 'Mars') {
+                        const crater = smoothNoise(x, y, name === 'Mars' ? 32 : 19);
+                        const detail = (n - 0.5) * (name === 'Mars' ? 62 : 78);
+                        const shade = (crater - 0.5) * 58 + detail;
+                        r = base.r*255 + shade;
+                        g = base.g*255 + shade*0.88;
+                        b = base.b*255 + shade*0.72;
+                        if (name !== 'Mars' && smoothNoise(x+13, y+71, 12) > 0.77) {
+                            r -= 24; g -= 24; b -= 22;
+                        }
+                        if (name === 'Mars') { r += 12; g -= 5; b -= 10; }
+                    } else if (name === 'Venus') {
+                        const cloud = Math.sin(y*0.035 + Math.sin(x*0.009)*2 + n*5);
+                        const v = cloud*13 + (n-0.5)*35;
+                        r = base.r*255 + v; g = base.g*255 + v*0.78; b = base.b*255 + v*0.48;
+                    } else if (isStar) {
+                        const granule = (n-0.5)*95 + Math.sin(x*0.08 + n*8)*15;
+                        r = 255; g = 105 + granule; b = 8 + granule*0.18;
+                    } else {
+                        r = base.r*255 + (n-0.5)*35;
+                        g = base.g*255 + (n-0.5)*35;
+                        b = base.b*255 + (n-0.5)*35;
+                    }
+
+                    // Darken toward the poles for spherical atmospheric depth.
+                    const limbBand = 1 - Math.pow(latitude, 3) * (isEarth ? 0.16 : 0.10);
+                    image.data[i] = clamp(r * limbBand);
+                    image.data[i+1] = clamp(g * limbBand);
+                    image.data[i+2] = clamp(b * limbBand);
+                    image.data[i+3] = 255;
                 }
             }
-            
+            ctx.putImageData(image, 0, 0);
             const texture = new THREE.CanvasTexture(canvas);
+            texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.generateMipmaps = true;
             return texture;
         }
 
@@ -1023,7 +1089,8 @@
                 let atmosphere = null;
 
                 if (data.type === 'star') {
-                    material = new THREE.MeshBasicMaterial({ color: data.color });
+                    const sunTexture = createPlanetTexture(data.name, data.color, data.color2);
+                    material = new THREE.MeshBasicMaterial({ map: sunTexture });
                     planet = new THREE.Mesh(geometry, material);
                     
                     const glowGeo = new THREE.SphereGeometry(data.size * 1.3, 32, 32);
@@ -1037,7 +1104,8 @@
                     const texture = createPlanetTexture(data.type, data.color, data.color2);
                     material = new THREE.MeshPhongMaterial({ 
                         map: texture,
-                        shininess: data.type === 'gas' ? 5 : 15
+                        shininess: data.type === 'gas' ? 8 : 22,
+                        specular: new THREE.Color(0x222222)
                     });
                     planet = new THREE.Mesh(geometry, material);
                     planet.castShadow = true;
@@ -1046,20 +1114,6 @@
                     // Apply Axial Tilt (Z-axis rotation)
                     planet.rotation.z = data.tilt || 0;
 
-                    // --- NEW FEATURE: Axial Tilt Display ---
-                    if (data.tilt > 0) {
-                        // Create a thin green line representing the rotation axis
-                        const axisLength = data.size * 2.5; 
-                        const axisGeo = new THREE.BufferGeometry().setFromPoints([
-                            new THREE.Vector3(0, -axisLength / 2, 0),
-                            new THREE.Vector3(0, axisLength / 2, 0)
-                        ]);
-                        const axisMat = new THREE.LineBasicMaterial({ color: 0x00ff00, linewidth: 2 });
-                        const axisMesh = new THREE.LineSegments(axisGeo, axisMat);
-                        // Add the axis mesh to the planet, so it rotates with the tilt applied above.
-                        planet.add(axisMesh); 
-                    }
-                    
                     if (data.hasAtmosphere) {
                         const atmoGeo = new THREE.SphereGeometry(data.size * 1.02, 64, 64);
                         const atmoMat = new THREE.MeshPhongMaterial({
