@@ -431,6 +431,56 @@
             .dock-divider { height:24px; }
         }
 
+        /* Observatory interface: quiet typography, opaque instrument panels,
+           restrained color and no decorative glass/gradient effects. */
+        :root {
+            --hud-bg: rgba(10,13,17,.96);
+            --hud-border: rgba(210,220,230,.18);
+            --hud-text: #e9e6df;
+            --muted: #9b9b96;
+            --cyan: #b9d6d2;
+            --violet: #b9d6d2;
+            --amber: #d7b982;
+        }
+        #topbar { height:70px;padding:0 30px;background:rgba(8,11,14,.94);border-bottom:1px solid rgba(220,225,230,.16); }
+        .brand-mark { width:32px;height:32px;border:1px solid rgba(220,225,230,.28);border-radius:4px;background:transparent;box-shadow:none;color:#d7b982;font-size:19px; }
+        .brand-name { font-size:12px;letter-spacing:.16em;font-weight:650; }
+        .brand-subtitle,.eyebrow { color:#a7a9a7;letter-spacing:.12em;font-weight:500; }
+        #planet-label { font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:.04em;text-transform:none;text-shadow:none;color:#f0eee8;font-size:clamp(22px,2.6vw,30px); }
+        #status { border-radius:3px;background:transparent;border:1px solid rgba(220,225,230,.18);backdrop-filter:none;padding:8px 10px;color:#c6c8c5; }
+        .status-dot,.camera-live { box-shadow:none;background:#a7c9b8; }
+        #menu-button { border-radius:3px;background:#171d22;border:1px solid rgba(220,225,230,.22);backdrop-filter:none;box-shadow:none; }
+        #menu-button:hover,.dock-icon:hover { background:#263139;border-color:#b9d6d2; }
+        #ui-controls,#planet-info-panel,#control-guide,.video-container,#control-dock { backdrop-filter:none!important;box-shadow:none!important;background:rgba(10,13,17,.96);border:1px solid rgba(220,225,230,.2); }
+        #ui-controls { border-radius:4px; }
+        #planet-info-panel { border-radius:4px;padding:16px; }
+        .panel-heading h2,.guide-heading h2,#planet-info-panel h2 { font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:0; }
+        .panel-orbit { color:#d7b982;font-size:20px; }
+        .settings-section { border-top-color:rgba(220,225,230,.14); }
+        .section-label,.facts-kicker,.speed-label,.eyebrow { font-family:"SFMono-Regular",Consolas,monospace; }
+        .section-label { color:#c4b28f;font-weight:500; }
+        .setting-row { border-bottom-color:rgba(220,225,230,.1); }
+        .setting-row strong { font-weight:550; }
+        .facts-kicker { color:#d7b982;font-weight:500; }
+        .fact-row { border-top-color:rgba(220,225,230,.13); }
+        .fact-row strong { font-weight:550; }
+        #control-guide { border-radius:4px; }
+        .guide-symbol,.guide-key { border-radius:3px;background:#1b242a;color:#d7b982; }
+        .video-container { border-radius:4px; }
+        .camera-caption { background:rgba(8,11,14,.78);letter-spacing:.08em; }
+        #control-dock { border-radius:4px;padding:10px 13px;gap:10px;background:rgba(10,13,17,.97); }
+        .dock-icon { border-radius:3px;background:#171d22;border-color:rgba(220,225,230,.2); }
+        #planet-select { font-weight:500; }
+        .speed-label strong { color:#d7b982; }
+        #current-action { text-shadow:none;font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:.03em; }
+        #floating-label { border-radius:3px;background:#10171c;border-color:rgba(220,225,230,.25); }
+        #texture-credit { color:rgba(225,225,220,.62); }
+        #cinema-exit-hint { display:none;position:fixed;z-index:60;top:18px;left:50%;transform:translateX(-50%);padding:7px 11px;border:1px solid rgba(220,225,230,.25);background:rgba(8,11,14,.88);color:#d8d8d2;font:10px/1.3 "SFMono-Regular",Consolas,monospace;letter-spacing:.08em;pointer-events:none; }
+        body.cinematic #topbar,body.cinematic #ui-controls,body.cinematic #planet-info-panel,body.cinematic #control-guide,body.cinematic #camera-feed-container,body.cinematic #control-dock,body.cinematic #texture-credit { display:none!important; }
+        body.cinematic #cinema-exit-hint { display:block; }
+        @media (max-width:760px) { #topbar { height:62px;padding:0 12px; } .brand-mark { width:29px;height:29px; } #control-dock { gap:6px; } #save-image-button { display:none; } }
+        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition-duration:.01ms!important;animation-duration:.01ms!important; } }
+
     </style>
 </head>
 <body>
@@ -464,6 +514,7 @@
                 <span class="section-label">SIMULATION</span>
                 <label class="setting-row" for="scale-slider"><span><strong>Interface size</strong><small>Adjust HUD scale</small></span><input type="range" id="scale-slider" min="0.7" max="1.2" step="0.1" value="1"></label>
                 <label class="setting-row" for="starfield-toggle"><span><strong>Star field</strong><small>Show distant stars</small></span><input type="checkbox" id="starfield-toggle" checked></label>
+                <label class="setting-row" for="orbit-paths-toggle"><span><strong>Orbit paths</strong><small>Show planetary tracks</small></span><input type="checkbox" id="orbit-paths-toggle" checked></label>
                 <label class="setting-row" for="data-overlay-toggle"><span><strong>Planet label</strong><small>Show floating name</small></span><input type="checkbox" id="data-overlay-toggle" checked></label>
                 <label class="setting-row" for="pause-toggle"><span><strong>Pause orbits</strong><small>Freeze planetary motion</small></span><input type="checkbox" id="pause-toggle"></label>
             </div>
@@ -503,6 +554,8 @@
 
     <nav id="control-dock" aria-label="Simulation playback and planet navigation">
         <button class="dock-icon" id="reset-view-button" type="button" title="Reset camera view" aria-label="Reset camera view">⟲</button>
+        <button class="dock-icon" id="save-image-button" type="button" title="Save current view as an image" aria-label="Save screenshot">↓</button>
+        <button class="dock-icon" id="cinema-button" type="button" title="Toggle cinematic view (H)" aria-label="Toggle cinematic view">□</button>
         <div class="dock-divider"></div>
         <button class="dock-icon" id="prev-planet" type="button" title="Previous planet" aria-label="Previous planet">‹</button>
         <label class="planet-picker-wrap" for="planet-select"><span class="eyebrow">DESTINATION</span><select id="planet-select" aria-label="Select a planet"></select></label>
@@ -511,6 +564,7 @@
         <label class="speed-control" for="speed-slider"><span class="speed-label">ORBIT SPEED <strong id="speed-value">1.0×</strong></span><input type="range" id="speed-slider" min="0.1" max="10" step="0.1" value="1"></label>
     </nav>
 
+    <div id="cinema-exit-hint">CINEMATIC VIEW · PRESS H OR ESC TO EXIT</div>
     <div id="texture-credit">Planet textures by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener noreferrer">Solar System Scope (INOVE)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></div>
 
     <script>
@@ -578,6 +632,10 @@
             }
         });
         
+        orbitPathsToggle.addEventListener('change', (e) => {
+            orbitPathMeshes.forEach(path => { path.visible = e.target.checked; });
+        });
+
         // New Starfield Toggle Logic
         starfieldToggle.addEventListener('change', (e) => {
             isStarfieldVisible = e.target.checked;
@@ -742,7 +800,10 @@
         // NEW UI References
         const pauseToggle = document.getElementById('pause-toggle');
         const planetSelect = document.getElementById('planet-select');
-        const dataOverlayToggle = document.getElementById('data-overlay-toggle'); // NEW REF
+        const dataOverlayToggle = document.getElementById('data-overlay-toggle');
+        const orbitPathsToggle = document.getElementById('orbit-paths-toggle');
+        const orbitPathMeshes = [];
+        let isCinematic = false;
 
 
         // --- CONTROLS LOGIC ---
@@ -809,6 +870,40 @@
             flashAction('VIEW RESET');
         });
         
+        function setCinematicMode(enabled) {
+            isCinematic = Boolean(enabled);
+            document.body.classList.toggle('cinematic', isCinematic);
+            const cinemaButton = document.getElementById('cinema-button');
+            if (cinemaButton) {
+                cinemaButton.setAttribute('aria-pressed', String(isCinematic));
+                cinemaButton.title = isCinematic ? 'Exit cinematic view (H)' : 'Enter cinematic view (H)';
+            }
+        }
+
+        document.getElementById('cinema-button').addEventListener('click', () => {
+            setCinematicMode(!isCinematic);
+        });
+
+        document.getElementById('save-image-button').addEventListener('click', () => {
+            try {
+                renderer.render(scene, camera);
+                const imageUrl = renderer.domElement.toDataURL('image/png');
+                const link = document.createElement('a');
+                const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+                link.download = 'orbital-observation-' + stamp + '.png';
+                link.href = imageUrl;
+                link.click();
+                flashAction('IMAGE SAVED');
+            } catch (error) {
+                console.error('Could not save the current view:', error);
+                flashAction('IMAGE SAVE FAILED');
+            }
+        });
+
+        document.getElementById('canvas-container').addEventListener('click', () => {
+            if (isCinematic) setCinematicMode(false);
+        });
+
         function getMinimumCameraDistance() {
             const targetPlanet = planets[currentPlanetIndex];
             const radius = targetPlanet ? targetPlanet.data.size : 1;
@@ -850,6 +945,11 @@
 
         // --- KEYBOARD CONTROL HANDLER ---
         document.addEventListener('keydown', (event) => {
+            if (event.key.toLowerCase() === 'h' || event.key === 'Escape') {
+                if (isCinematic) setCinematicMode(false);
+                else if (event.key.toLowerCase() === 'h') setCinematicMode(true);
+                return;
+            }
             // Keep the documented arrow-key controls available in both gesture and manual modes.
             if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.code)) return;
             if (event.target.closest('input, select, textarea, button')) return; 
@@ -1342,6 +1442,8 @@
                     const orbitMat = new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.08, transparent: true, side: THREE.DoubleSide });
                     const orbitMesh = new THREE.Mesh(orbitGeo, orbitMat);
                     orbitMesh.rotation.x = Math.PI / 2;
+                    orbitMesh.visible = orbitPathsToggle.checked;
+                    orbitPathMeshes.push(orbitMesh);
                     scene.add(orbitMesh);
                 }
 
