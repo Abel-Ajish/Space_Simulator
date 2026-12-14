@@ -811,8 +811,11 @@
         function getMinimumCameraDistance() {
             const targetPlanet = planets[currentPlanetIndex];
             const radius = targetPlanet ? targetPlanet.data.size : 1;
-            // Leave enough room for the near plane and smooth camera movement.
-            return Math.max(4, radius * 2.2);
+            // Keep the whole globe comfortably inside the view. Saturn needs
+            // extra clearance so its rings are not cropped at the closest zoom.
+            const clearance = currentPlanetIndex === 0 ? 3.2 :
+                (targetPlanet && targetPlanet.data.name === 'Saturn' ? 5.0 : 4.0);
+            return Math.max(8, radius * clearance);
         }
 
         function resetView() {
@@ -824,18 +827,18 @@
 
         // --- MOUSE WHEEL ZOOM CONTROL ---
         document.addEventListener('wheel', (event) => {
-            if (event.target.closest('input, select, button, label')) return;
-            event.preventDefault(); 
-            
-            const sensitivity = 0.05;
-            // Zoom amount is proportional to current distance (smoother change)
-            cameraDistance += event.deltaY * sensitivity * (cameraDistance / 20); 
-            
-            // Keep the camera comfortably outside the planet's surface.
-            const minZoomDistance = getMinimumCameraDistance(); 
-            
-            // Clamp the distance
-            cameraDistance = Math.max(minZoomDistance, Math.min(200, cameraDistance)); 
+            // Scrolling inside HUD panels should scroll that panel, not move the 3D camera.
+            if (event.target.closest('input, select, button, label, a, #ui-controls, #planet-info-panel, #control-guide, .video-container')) return;
+            event.preventDefault();
+
+            // Normalize large mouse-wheel and trackpad deltas. Exponential scaling
+            // gives predictable zoom steps without jumping straight to the limit.
+            const normalizedDelta = Math.max(-240, Math.min(240, event.deltaY));
+            const zoomFactor = Math.exp(normalizedDelta * 0.0012);
+            cameraDistance *= zoomFactor;
+
+            const minZoomDistance = getMinimumCameraDistance();
+            cameraDistance = Math.max(minZoomDistance, Math.min(240, cameraDistance));
 
             // Adjust speed multiplier proportionally to camera distance
             speedMultiplier = Math.max(0.1, Math.min(parseFloat(speedSlider.value) * 5, parseFloat(speedSlider.value) + (100 - cameraDistance) * 0.05));
@@ -1497,22 +1500,27 @@
                 // 2. Smoothly move the camera toward the target position
                 camera.position.lerp(targetCameraPosition, cameraLerpFactor);
 
-                // Final collision guard: smoothing or a planet switch must never
-                // leave the camera inside (or too close to) the selected planet.
-                if (currentPlanetIndex !== 0 && cameraDistance < ZOOM_THRESHOLD) {
-                    const safeDistance = getMinimumCameraDistance();
-                    const cameraFromPlanet = camera.position.clone().sub(targetPos);
-                    if (cameraFromPlanet.lengthSq() < safeDistance * safeDistance) {
-                        if (cameraFromPlanet.lengthSq() < 0.000001) {
-                            cameraFromPlanet.set(0, 0, 1);
-                        }
-                        camera.position.copy(targetPos).add(cameraFromPlanet.normalize().multiplyScalar(safeDistance));
+                // Collision guard applies in BOTH solar-system and close-up modes.
+                // In system view, a planet can orbit through the camera's old fixed
+                // viewing position; without this guard it can engulf the camera and
+                // disappear. Close-up mode keeps a wider framing margin.
+                const closeUp = cameraDistance < ZOOM_THRESHOLD;
+                const planetRadius = targetPlanet.data.size || 1;
+                const safeDistance = closeUp
+                    ? getMinimumCameraDistance()
+                    : Math.max(3, planetRadius * 1.8);
+                const cameraFromPlanet = camera.position.clone().sub(targetPos);
+                if (cameraFromPlanet.lengthSq() < safeDistance * safeDistance) {
+                    if (cameraFromPlanet.lengthSq() < 0.000001) {
+                        cameraFromPlanet.set(0, 0, 1);
                     }
+                    camera.position.copy(targetPos).add(cameraFromPlanet.normalize().multiplyScalar(safeDistance));
                 }
-                
-                // 3. Smoothly lookAt the planet's center
-                lookAtTarget.lerp(targetPos, cameraLerpFactor);
-                camera.lookAt(lookAtTarget);
+
+                // Keep the selected body at the optical center; smoothing the look
+                // target separately made it lag behind moving planets during zoom.
+                lookAtTarget.copy(targetPos);
+                camera.lookAt(targetPos);
 
                 // 4. Update Floating Label Position
                 targetPlanet.mesh.getWorldPosition(vector2D);
