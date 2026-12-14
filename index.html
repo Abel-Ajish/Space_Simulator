@@ -311,114 +311,202 @@
             pointer-events: none;
             white-space: nowrap;
         }
+    
+        :root {
+            --ui-scale: 1;
+            --hud-bg: rgba(8, 15, 30, .78);
+            --hud-border: rgba(160, 190, 255, .16);
+            --hud-text: #edf4ff;
+            --muted: #91a2bd;
+            --cyan: #77d8ff;
+            --violet: #a99bff;
+            --amber: #ffc979;
+        }
+        * { box-sizing: border-box; }
+        body { margin:0; overflow:hidden; background:#020611; color:var(--hud-text); font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+        #canvas-container { position:fixed; inset:0; z-index:1; cursor:grab; }
+        #canvas-container:active { cursor:grabbing; }
+        #topbar { position:fixed; z-index:30; inset:0 0 auto; height:82px; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; padding:0 28px; background:linear-gradient(180deg,rgba(3,8,20,.88),rgba(3,8,20,.28)); border-bottom:1px solid rgba(150,180,255,.08); pointer-events:none; }
+        .brand-lockup,.topbar-actions { display:flex; align-items:center; gap:12px; }
+        .brand-mark { width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(119,216,255,.35);border-radius:13px;color:var(--cyan);font-size:23px;background:rgba(45,110,160,.12);box-shadow:0 0 24px rgba(75,180,255,.12); }
+        .brand-name { font-size:13px;letter-spacing:.22em;font-weight:800; }
+        .brand-subtitle,.eyebrow { display:block;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.18em; }
+        .brand-subtitle { margin-top:3px;font-size:8px; }
+        .topbar-center { text-align:center; }
+        #planet-label { margin:3px 0 0;font-size:clamp(21px,3vw,31px);font-weight:750;letter-spacing:.2em;text-transform:uppercase;color:#f4f7ff;text-shadow:0 0 26px rgba(111,199,255,.34); }
+        .topbar-actions { justify-content:flex-end;pointer-events:auto; }
+        #status { display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--hud-border);border-radius:99px;background:rgba(7,15,30,.7);color:#c3d3e9;font-size:10px;backdrop-filter:blur(14px); }
+        .status-dot,.camera-live { width:7px;height:7px;display:inline-block;border-radius:50%;background:#8ee6c0;box-shadow:0 0 10px rgba(142,230,192,.8);flex:none; }
+        #menu-button { width:40px;height:40px;border-radius:13px;border:1px solid var(--hud-border);background:rgba(13,25,46,.82);color:#e9f5ff;font-size:17px;cursor:pointer;backdrop-filter:blur(12px);transition:.2s; }
+        #menu-button:hover,.dock-icon:hover { border-color:rgba(119,216,255,.55);background:rgba(42,86,125,.6); }
+        #ui-layer { position:fixed;inset:0;z-index:10;pointer-events:none; }
+        #ui-controls,#planet-info-panel,#control-guide,.video-container,#control-dock { pointer-events:auto;backdrop-filter:blur(18px) saturate(135%);background:var(--hud-bg);border:1px solid var(--hud-border);box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035); }
+        #ui-controls { position:fixed;z-index:40;top:94px;left:24px;width:min(330px,calc(100vw - 48px));max-height:calc(100vh - 120px);overflow:auto;padding:0 20px;border-radius:20px;opacity:0;visibility:hidden;transform:translateX(-12px);transition:opacity .22s,transform .22s,visibility .22s; }
+        #ui-controls.open { opacity:1;visibility:visible;transform:translateX(0);padding:20px; }
+        .panel-heading,.guide-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+        .panel-heading h2,.guide-heading h2,#planet-info-panel h2 { margin:5px 0 0;font-size:17px;letter-spacing:-.02em; }
+        .panel-orbit { color:var(--cyan);font-size:27px; }
+        .settings-section { margin-top:22px;padding-top:16px;border-top:1px solid rgba(160,190,255,.12); }
+        .section-label { display:block;margin-bottom:10px;color:#8da5c5;font-size:9px;letter-spacing:.17em;font-weight:800; }
+        .setting-row { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid rgba(160,190,255,.07);cursor:pointer; }
+        .setting-row strong,.setting-row small { display:block; }
+        .setting-row strong { font-size:12px;font-weight:600;color:#e8f0fc; }
+        .setting-row small { margin-top:3px;font-size:10px;color:var(--muted); }
+        input[type="checkbox"] { accent-color:#75d8ff;width:16px;height:16px;cursor:pointer; }
+        input[type="range"] { accent-color:#83d9ff;cursor:pointer; }
+        .setting-row input[type="range"] { width:104px; }
+        .settings-footnote { margin:17px 0 0;color:#8293ae;font-size:10px;line-height:1.6; }
+        #planet-info-panel { position:fixed;top:112px;right:26px;z-index:15;width:240px;padding:18px;border-radius:18px;min-width:0;color:var(--hud-text);font-size:12px;transform:none;opacity:.96; }
+        .facts-kicker { color:var(--cyan);font-size:9px;font-weight:800;letter-spacing:.16em; }
+        .facts-icon { margin-right:5px;font-size:15px; }
+        #planet-info-panel h2 { margin:8px 0 15px;font-size:18px; }
+        .fact-row { display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(160,190,255,.1); }
+        .fact-row span { color:var(--muted);font-size:10px; }
+        .fact-row strong { color:#f1f6ff;font-size:11px;font-weight:650;text-align:right; }
+        .facts-foot { margin-top:9px;color:#7185a3;font-size:9px; }
+        #control-guide { position:fixed;left:24px;bottom:104px;z-index:15;width:315px;max-width:calc(100vw - 48px);padding:15px 17px;border-radius:17px;transform:none; }
+        .guide-heading { justify-content:flex-start;margin-bottom:10px; }
+        .guide-symbol { width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:rgba(119,216,255,.1);color:var(--cyan);font-size:18px; }
+        .guide-heading h2 { font-size:13px;margin-top:3px; }
+        .guide-item { display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:9px;margin:0;padding:7px 0;border-top:1px solid rgba(160,190,255,.07);font-size:10px;color:#d8e4f5; }
+        .guide-key { width:21px;height:21px;display:grid;place-items:center;border-radius:6px;background:rgba(150,175,220,.1);color:var(--cyan);font-size:12px; }
+        .controls { color:#91a5c2;text-align:right;font-size:9px;font-weight:500; }
+        .active-gesture { color:var(--cyan);text-shadow:0 0 10px rgba(119,216,255,.5); }
+        .active-gesture .controls { color:var(--cyan); }
+        .video-container { position:fixed;right:24px;bottom:103px;z-index:18;width:176px;height:132px;border-radius:16px;overflow:hidden;transform:none; }
+        #input_video { width:100%;height:100%;object-fit:cover;transform:scaleX(-1); }
+        .camera-caption { position:absolute;z-index:2;top:0;left:0;right:0;padding:7px 9px;background:linear-gradient(180deg,rgba(2,8,18,.88),transparent);font-size:8px;letter-spacing:.13em;color:#e7f3ff;pointer-events:none; }
+        .camera-live { width:6px;height:6px;margin-right:5px; }
+        #control-dock { position:fixed;z-index:25;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:11px 15px;border-radius:18px;min-width:min(600px,calc(100vw - 32px)); }
+        .dock-icon { width:34px;height:34px;flex:none;border-radius:10px;border:1px solid rgba(160,190,255,.15);background:rgba(110,145,190,.09);color:#e7f4ff;font-size:23px;line-height:1;cursor:pointer;transition:.2s; }
+        .dock-divider { width:1px;height:30px;background:rgba(160,190,255,.16); }
+        .planet-picker-wrap { display:flex;flex-direction:column;gap:4px;min-width:118px;flex:1; }
+        .planet-picker-wrap .eyebrow,.speed-label { font-size:8px; }
+        #planet-select { width:100%;padding:5px 24px 5px 0;background:transparent;border:0;color:#f3f7ff;font:600 13px inherit;outline:none;cursor:pointer; }
+        #planet-select option { color:#152238;background:#eef4ff; }
+        .speed-control { width:150px;display:flex;flex-direction:column;gap:5px; }
+        .speed-label { display:flex;justify-content:space-between;align-items:center;color:var(--muted);letter-spacing:.12em;font-weight:750; }
+        .speed-label strong { color:var(--cyan);font-size:10px;letter-spacing:0; }
+        #speed-slider { width:100%;margin:0; }
+        #current-action { position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);font-size:clamp(22px,4vw,42px);font-weight:850;letter-spacing:.08em;color:white;text-shadow:0 0 32px rgba(119,216,255,.8);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap; }
+        #floating-label { position:fixed;padding:5px 9px;border:1px solid rgba(119,216,255,.3);border-radius:8px;background:rgba(4,12,26,.8);color:#eaf8ff;font-size:10px;font-weight:750;letter-spacing:.08em;pointer-events:none;z-index:20;white-space:nowrap;opacity:0; }
+        .user-hidden { opacity:0!important;pointer-events:none!important;visibility:hidden!important; }
+        #texture-credit { position:fixed;z-index:19;left:12px;bottom:8px;color:rgba(190,207,232,.58);font:9px/1.4 system-ui,sans-serif;pointer-events:auto; }
+        #texture-credit a { color:inherit; }
+        @media (max-width:760px) {
+            #topbar { height:68px;padding:0 14px;grid-template-columns:1fr auto; }
+            .brand-mark { width:32px;height:32px; }
+            .brand-name { font-size:11px; }
+            .brand-subtitle { font-size:7px; }
+            .topbar-center { display:none; }
+            #status { max-width:155px;padding:8px 9px;font-size:9px; }
+            #planet-info-panel { top:82px;right:12px;width:190px;padding:13px; }
+            #control-guide { left:12px;bottom:95px;width:min(290px,calc(100vw - 24px));padding:12px; }
+            .video-container { right:12px;bottom:96px;width:130px;height:98px; }
+            #control-dock { bottom:12px;gap:7px;padding:9px;min-width:0;width:calc(100vw - 24px); }
+            .speed-control { width:94px; }
+            .planet-picker-wrap { min-width:76px; }
+            #planet-select { font-size:11px; }
+            .dock-icon { width:30px;height:30px; }
+            #texture-credit { max-width:48vw;font-size:8px; }
+        }
+        @media (max-width:480px) {
+            #planet-info-panel { width:165px;top:77px;right:9px;padding:10px; }
+            #planet-info-panel h2 { font-size:15px;margin:5px 0 9px; }
+            .fact-row { padding:7px 0; }
+            .fact-row span,.fact-row strong { font-size:9px; }
+            #control-guide { width:calc(100vw - 18px);left:9px;bottom:82px; }
+            .guide-item { font-size:9px; }
+            .controls { font-size:8px; }
+            .video-container { width:104px;height:78px;right:9px;bottom:82px; }
+            .camera-caption { font-size:7px;padding:5px; }
+            #control-dock { width:calc(100vw - 18px);left:9px;transform:none;gap:5px; }
+            .speed-control { width:75px; }
+            .speed-label { font-size:7px; }
+            .dock-divider { height:24px; }
+        }
+
     </style>
 </head>
 <body>
+    <div id="canvas-container" aria-label="Interactive 3D solar system"></div>
 
-    <!-- 3D Container -->
-    <div id="canvas-container"></div>
-
-    <!-- UI Controls (Now in a Menu Wrapper) -->
-    <div id="menu-wrapper">
-        <button id="menu-button" type="button" aria-label="Toggle simulation controls" aria-expanded="false">☰</button>
-        <div id="ui-controls" class="flex-container">
-            
-            <label for="scale-slider">UI Size
-                <input type="range" id="scale-slider" min="0.4" max="1.5" step="0.1" value="0.7">
-            </label>
-            
-            <label for="speed-slider">Speed
-                <input type="range" id="speed-slider" min="0.1" max="10" step="0.1" value="1">
-            </label>
-            
-            <!-- NEW FEATURE: Pause/Play Toggle -->
-            <label for="pause-toggle">Pause Animation
-                <input type="checkbox" id="pause-toggle">
-            </label>
-            
-            <!-- NEW FEATURE: Direct Planet Selection -->
-            <label for="planet-select">Select Planet
-                <select id="planet-select"></select>
-            </label>
-
-            <!-- NEW FEATURE: Data Overlay Toggle -->
-            <label for="data-overlay-toggle">Show Planet Name
-                <input type="checkbox" id="data-overlay-toggle" checked>
-            </label>
-            
-            <label for="starfield-toggle">Show Stars
-                <input type="checkbox" id="starfield-toggle" checked>
-            </label>
-            
-            <label for="gesture-toggle">Gesture Control
-                <input type="checkbox" id="gesture-toggle" checked>
-            </label>
-            
-            <label for="guide-toggle">Show Control Guide
-                <input type="checkbox" id="guide-toggle" checked>
-            </label>
-
-            <label for="info-toggle">Show Planet Facts
-                <input type="checkbox" id="info-toggle" checked>
-            </label>
-            
-            <label for="camera-toggle">Show Webcam Feed
-                <input type="checkbox" id="camera-toggle" checked>
-            </label>
+    <header id="topbar">
+        <div class="brand-lockup">
+            <div class="brand-mark" aria-hidden="true">✦</div>
+            <div><div class="brand-name">ORBITAL</div><div class="brand-subtitle">SOLAR SYSTEM EXPLORER</div></div>
         </div>
-    </div>
+        <div class="topbar-center">
+            <span class="eyebrow">NOW EXPLORING</span>
+            <h1 id="planet-label">SUN</h1>
+        </div>
+        <div class="topbar-actions">
+            <div id="status" role="status" aria-live="polite"><span class="status-dot"></span><span class="status-copy">Initializing hand tracking…</span></div>
+            <button id="menu-button" type="button" aria-label="Toggle simulation settings" aria-expanded="false" title="Settings">☰</button>
+        </div>
+    </header>
 
-    <!-- UI Layer -->
     <div id="ui-layer">
-        <div id="status" role="status" aria-live="polite">Initializing Hand Tracking...</div>
-        <div id="planet-label">SUN</div>
         <div id="floating-label"></div>
-        
-        <div id="current-action">ACTION</div>
+        <div id="current-action" role="status">ACTION</div>
 
-        <!-- Planet Info Panel -->
-        <div id="planet-info-panel">
-            <h3>Planet Facts</h3>
-            <p>Size (Relative): <span id="info-size"></span></p>
-            <p>Orbital Period (Earth Years): <span id="info-period"></span></p>
-            <p>Average Temp: <span id="info-temp"></span></p>
-        </div>
+        <aside id="ui-controls" aria-label="Simulation settings">
+            <div class="panel-heading">
+                <div><span class="eyebrow">PREFERENCES</span><h2>Control room</h2></div>
+                <span class="panel-orbit" aria-hidden="true">◎</span>
+            </div>
+            <div class="settings-section">
+                <span class="section-label">SIMULATION</span>
+                <label class="setting-row" for="scale-slider"><span><strong>Interface size</strong><small>Adjust HUD scale</small></span><input type="range" id="scale-slider" min="0.7" max="1.2" step="0.1" value="1"></label>
+                <label class="setting-row" for="starfield-toggle"><span><strong>Star field</strong><small>Show distant stars</small></span><input type="checkbox" id="starfield-toggle" checked></label>
+                <label class="setting-row" for="data-overlay-toggle"><span><strong>Planet label</strong><small>Show floating name</small></span><input type="checkbox" id="data-overlay-toggle" checked></label>
+                <label class="setting-row" for="pause-toggle"><span><strong>Pause orbits</strong><small>Freeze planetary motion</small></span><input type="checkbox" id="pause-toggle"></label>
+            </div>
+            <div class="settings-section">
+                <span class="section-label">INTERFACE</span>
+                <label class="setting-row" for="gesture-toggle"><span><strong>Hand tracking</strong><small>Use camera gestures</small></span><input type="checkbox" id="gesture-toggle" checked></label>
+                <label class="setting-row" for="guide-toggle"><span><strong>Control guide</strong><small>Show keyboard hints</small></span><input type="checkbox" id="guide-toggle" checked></label>
+                <label class="setting-row" for="info-toggle"><span><strong>Planet facts</strong><small>Show selected world data</small></span><input type="checkbox" id="info-toggle" checked></label>
+                <label class="setting-row" for="camera-toggle"><span><strong>Camera preview</strong><small>Show hand-tracking feed</small></span><input type="checkbox" id="camera-toggle" checked></label>
+            </div>
+            <p class="settings-footnote">Mouse, touch and keyboard controls remain available at all times.</p>
+        </aside>
 
-        <!-- Control Guide -->
-        <div id="control-guide">
-            <h3>Simulation Controls</h3>
-            <div class="guide-item" id="guide-cycle">
-                <span class="icon">➡️</span>
-                <span>Cycle to Next Planet</span>
-                <span class="controls">🖐️ / Swipe / Arrow Right</span>
-            </div>
-            <div class="guide-item" id="guide-zoom">
-                <span class="icon">🔍</span>
-                <span>Zoom In / Speed Up</span>
-                <span class="controls">✊ / Scroll Up</span>
-            </div>
-             <div class="guide-item">
-                <span class="icon">🤏</span>
-                <span>Zoom Out / Slow Down</span>
-                <span class="controls">Scroll Down</span>
-            </div>
-            <div class="guide-item" id="guide-reset">
-                <span class="icon">🔄</span>
-                <span>Reset View/Zoom</span>
-                <span class="controls">✌️ / Arrow Left</span>
-            </div>
-            <div class="guide-item">
-                <span class="icon">🖱️</span>
-                <span>Orbit Around Planet</span>
-                <span class="controls">Mouse/Finger Drag</span>
-            </div>
-        </div>
+        <section id="planet-info-panel" aria-label="Selected planet facts">
+            <div class="facts-kicker"><span class="facts-icon">✧</span> PLANET PROFILE</div>
+            <h2>World data</h2>
+            <div class="fact-row"><span>Relative size</span><strong id="info-size">—</strong></div>
+            <div class="fact-row"><span>Orbital period</span><strong id="info-period">—</strong></div>
+            <div class="fact-row"><span>Average temperature</span><strong id="info-temp">—</strong></div>
+            <div class="facts-foot">Approximate reference values</div>
+        </section>
+
+        <section id="control-guide" aria-label="Keyboard and gesture controls">
+            <div class="guide-heading"><span class="guide-symbol">⌘</span><div><span class="eyebrow">QUICK GUIDE</span><h2>Explore controls</h2></div></div>
+            <div class="guide-item" id="guide-cycle"><span class="guide-key">→</span><span>Next planet</span><span class="controls">Swipe / hand</span></div>
+            <div class="guide-item" id="guide-zoom"><span class="guide-key">＋</span><span>Zoom in</span><span class="controls">Scroll up / fist</span></div>
+            <div class="guide-item"><span class="guide-key">－</span><span>Zoom out</span><span class="controls">Scroll down</span></div>
+            <div class="guide-item" id="guide-reset"><span class="guide-key">←</span><span>Reset view</span><span class="controls">Arrow left / peace</span></div>
+            <div class="guide-item"><span class="guide-key">↗</span><span>Orbit camera</span><span class="controls">Drag / swipe</span></div>
+        </section>
     </div>
 
-    <!-- Webcam Feed -->
     <div class="video-container" id="camera-feed-container">
+        <div class="camera-caption"><span class="camera-live"></span> HAND TRACKING</div>
         <video id="input_video" autoplay playsinline muted></video>
     </div>
+
+    <nav id="control-dock" aria-label="Simulation playback and planet navigation">
+        <button class="dock-icon" id="reset-view-button" type="button" title="Reset camera view" aria-label="Reset camera view">⟲</button>
+        <div class="dock-divider"></div>
+        <button class="dock-icon" id="prev-planet" type="button" title="Previous planet" aria-label="Previous planet">‹</button>
+        <label class="planet-picker-wrap" for="planet-select"><span class="eyebrow">DESTINATION</span><select id="planet-select" aria-label="Select a planet"></select></label>
+        <button class="dock-icon" id="next-planet" type="button" title="Next planet" aria-label="Next planet">›</button>
+        <div class="dock-divider"></div>
+        <label class="speed-control" for="speed-slider"><span class="speed-label">ORBIT SPEED <strong id="speed-value">1.0×</strong></span><input type="range" id="speed-slider" min="0.1" max="10" step="0.1" value="1"></label>
+    </nav>
+
+    <div id="texture-credit">Planet textures by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener noreferrer">Solar System Scope (INOVE)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></div>
 
     <script>
         if (typeof THREE === 'undefined') {
@@ -691,6 +779,27 @@
             isDataOverlayVisible = e.target.checked;
             if (!isDataOverlayVisible) floatingLabel.style.opacity = '0';
             // When enabled, animate() decides visibility from the target's projected position.
+        });
+
+        // Redesigned HUD navigation controls.
+        const speedValue = document.getElementById('speed-value');
+        speedValue.textContent = Number(speedSlider.value).toFixed(1) + '×';
+        speedSlider.addEventListener('input', (e) => {
+            speedValue.textContent = Number(e.target.value).toFixed(1) + '×';
+        });
+        document.getElementById('next-planet').addEventListener('click', cyclePlanet);
+        document.getElementById('prev-planet').addEventListener('click', () => {
+            currentPlanetIndex = currentPlanetIndex <= 1 ? PLANET_CONFIG.length - 1 : currentPlanetIndex - 1;
+            const data = PLANET_CONFIG[currentPlanetIndex];
+            planetSelect.value = currentPlanetIndex;
+            labelElement.innerText = data.name;
+            updatePlanetInfoPanel(data);
+            resetView();
+            flashAction('PREVIOUS: ' + data.name);
+        });
+        document.getElementById('reset-view-button').addEventListener('click', () => {
+            resetView();
+            flashAction('VIEW RESET');
         });
         
         function getMinimumCameraDistance() {
@@ -1625,8 +1734,5 @@
         }
 
     </script>
-    <div id="texture-credit" style="position:fixed;left:10px;bottom:7px;z-index:20;font:10px/1.4 Arial,sans-serif;color:rgba(230,240,255,.68);text-shadow:0 1px 3px #000;pointer-events:auto;">
-        Planet textures by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener noreferrer" style="color:inherit;">Solar System Scope (INOVE)</a>, adapted for this simulator · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style="color:inherit;">CC BY 4.0</a>
-    </div>
 </body>
 </html>
