@@ -1072,7 +1072,7 @@
             const rotateSpeed = 0.005; 
             
             // --- Implement Planet Orbit Mode Rotation ---
-            if (cameraDistance < ZOOM_THRESHOLD && currentPlanetIndex !== 0) {
+            if (cameraDistance < ZOOM_THRESHOLD) {
                 // If zoomed in (Planet Orbit Mode), rotate the camera around the planet.
                 orbitAzimuth -= deltaX * rotateSpeed * 2; // Adjust horizontal angle
                 orbitPolar -= deltaY * rotateSpeed * 2; // Adjust vertical angle
@@ -1472,7 +1472,7 @@
                 
                 let targetCameraPosition;
 
-                if (currentPlanetIndex === 0 || cameraDistance >= ZOOM_THRESHOLD) { 
+                if (cameraDistance >= ZOOM_THRESHOLD) { 
                     // Solar System View or Sun: Use the old offset method
                     const offsetFactor = currentPlanetIndex === 0 ? 2.5 : 1; 
                     const offsetX = 0;
