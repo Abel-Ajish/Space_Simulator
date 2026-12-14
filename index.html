@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Solar System - Planet Orbit Mode</title>
+    <title>Orbital — Solar System Explorer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23061120%22/%3E%3Cpath d=%22M32 7 38 25 57 32 38 39 32 57 25 39 7 32 25 25Z%22 fill=%22%2377d8ff%22/%3E%3C/svg%3E">
     
     <!-- Three.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -334,6 +335,11 @@
         .brand-subtitle { margin-top:3px;font-size:8px; }
         .topbar-center { text-align:center; }
         #planet-label { margin:3px 0 0;font-size:clamp(21px,3vw,31px);font-weight:750;letter-spacing:.2em;text-transform:uppercase;color:#f4f7ff;text-shadow:0 0 26px rgba(111,199,255,.34); }
+        #topbar-center { min-width:0; }
+        #planet-label { position:static;width:auto;text-align:center;transform:none;opacity:1;white-space:nowrap; }
+        #status { max-width:190px;min-width:0; }
+        .status-copy { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+
         .topbar-actions { justify-content:flex-end;pointer-events:auto; }
         #status { display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--hud-border);border-radius:99px;background:rgba(7,15,30,.7);color:#c3d3e9;font-size:10px;backdrop-filter:blur(14px); }
         .status-dot,.camera-live { width:7px;height:7px;display:inline-block;border-radius:50%;background:#8ee6c0;box-shadow:0 0 10px rgba(142,230,192,.8);flex:none; }
