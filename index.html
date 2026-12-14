@@ -1035,8 +1035,14 @@
 
         // --- 2. THREE.JS SETUP ---
         
-        const targetPos = new THREE.Vector3(); 
+        const targetPos = new THREE.Vector3();
         const vector2D = new THREE.Vector3();
+        const sunwardDirection = new THREE.Vector3();
+        const cameraBaseDirection = new THREE.Vector3();
+        const cameraUpDirection = new THREE.Vector3();
+        const cameraSideDirection = new THREE.Vector3();
+        const orbitOffset = new THREE.Vector3();
+        const cameraFromPlanet = new THREE.Vector3();
 
         // Manual Control Handlers (Mouse/Touch Drag)
         function onMouseDown(event) {
@@ -1490,11 +1496,42 @@
                     // Calculate camera position using spherical coordinates relative to targetPos
                     
                     const radius = cameraDistance;
+
+                    // Prefer a view from the star-facing side for a lit surface,
+                    // but never place the camera through the star when the target
+                    // planet's orbit is smaller than the requested camera distance.
+                    sunwardDirection.copy(targetPos).negate();
+                    const orbitalRadius = sunwardDirection.length();
+                    if (orbitalRadius < 0.001) {
+                        sunwardDirection.set(0, 0, 1);
+                    } else {
+                        sunwardDirection.multiplyScalar(1 / orbitalRadius);
+                    }
+
+                    cameraUpDirection.set(0, 1, 0);
+                    if (Math.abs(sunwardDirection.dot(cameraUpDirection)) > 0.95) {
+                        cameraUpDirection.set(0, 0, 1);
+                    }
+                    cameraSideDirection.crossVectors(sunwardDirection, cameraUpDirection).normalize();
+
+                    const sunwardBlend = orbitalRadius > 0.001
+                        ? THREE.MathUtils.clamp((orbitalRadius * 0.9 - radius) / (orbitalRadius * 0.3), 0, 1)
+                        : 0;
+                    cameraBaseDirection.copy(cameraSideDirection)
+                        .lerp(sunwardDirection, sunwardBlend)
+                        .normalize();
+
+                    cameraSideDirection.crossVectors(cameraBaseDirection, cameraUpDirection).normalize();
+                    cameraUpDirection.crossVectors(cameraSideDirection, cameraBaseDirection).normalize();
+
                     const x = radius * Math.sin(orbitPolar) * Math.cos(orbitAzimuth);
                     const y = radius * Math.cos(orbitPolar);
                     const z = radius * Math.sin(orbitPolar) * Math.sin(orbitAzimuth);
-                    
-                    targetCameraPosition = new THREE.Vector3(targetPos.x + x, targetPos.y + y, targetPos.z + z);
+
+                    orbitOffset.copy(cameraBaseDirection).multiplyScalar(x)
+                        .addScaledVector(cameraUpDirection, y)
+                        .addScaledVector(cameraSideDirection, z);
+                    targetCameraPosition = orbitOffset.add(targetPos);
                 }
                 
                 // 2. Smoothly move the camera toward the target position
@@ -1509,7 +1546,7 @@
                 const safeDistance = closeUp
                     ? getMinimumCameraDistance()
                     : Math.max(3, planetRadius * 1.8);
-                const cameraFromPlanet = camera.position.clone().sub(targetPos);
+                cameraFromPlanet.copy(camera.position).sub(targetPos);
                 if (cameraFromPlanet.lengthSq() < safeDistance * safeDistance) {
                     if (cameraFromPlanet.lengthSq() < 0.000001) {
                         cameraFromPlanet.set(0, 0, 1);
