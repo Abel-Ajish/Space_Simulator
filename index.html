@@ -881,17 +881,20 @@
 
         // Real equirectangular planetary maps from Solar System Scope (CC BY 4.0).
         // Loaded asynchronously so the procedural maps remain available as fallbacks.
+        // Same-origin-safe CDN copies of the Solar System Scope CC BY 4.0 maps.
+        // jsDelivr serves the public GitHub assets with permissive CORS headers.
+        const TEXTURE_CDN = 'https://cdn.jsdelivr.net/gh/RTF22/Orrery@master/assets-quellen/texturen/';
         const REAL_TEXTURE_URLS = {
-            Sun: 'https://play.solarsystemscope.com/textures/download/2k_sun.jpg',
-            Mercury: 'https://play.solarsystemscope.com/textures/download/2k_mercury.jpg',
-            Venus: 'https://play.solarsystemscope.com/textures/download/2k_venus_surface.jpg',
-            Earth: 'https://play.solarsystemscope.com/textures/download/2k_earth_daymap.jpg',
-            Mars: 'https://play.solarsystemscope.com/textures/download/2k_mars.jpg',
-            Jupiter: 'https://play.solarsystemscope.com/textures/download/2k_jupiter.jpg',
-            Saturn: 'https://play.solarsystemscope.com/textures/download/2k_saturn.jpg',
-            Uranus: 'https://play.solarsystemscope.com/textures/download/2k_uranus.jpg',
-            Neptune: 'https://play.solarsystemscope.com/textures/download/2k_neptune.jpg',
-            Moon: 'https://play.solarsystemscope.com/textures/download/2k_moon.jpg'
+            Sun: TEXTURE_CDN + 'sun/albedo.jpg',
+            Mercury: TEXTURE_CDN + 'mercury/albedo.jpg',
+            Venus: TEXTURE_CDN + 'venus/albedo.jpg',
+            Earth: TEXTURE_CDN + 'earth/albedo.jpg',
+            Mars: TEXTURE_CDN + 'mars/albedo.jpg',
+            Jupiter: TEXTURE_CDN + 'jupiter/albedo.jpg',
+            Saturn: TEXTURE_CDN + 'saturn/albedo.jpg',
+            Uranus: TEXTURE_CDN + 'uranus/albedo.jpg',
+            Neptune: TEXTURE_CDN + 'neptune/albedo.jpg',
+            Moon: TEXTURE_CDN + 'moon/albedo.jpg'
         };
 
         function loadRealPlanetTexture(name, material) {
@@ -1176,16 +1179,31 @@
                             });
                             const cloudLayer = new THREE.Mesh(cloudGeo, cloudMat);
                             planet.add(cloudLayer);
-                            planetTextureLoader.load(
-                                'https://play.solarsystemscope.com/textures/download/2k_earth_clouds.jpg',
-                                (cloudTexture) => {
-                                    cloudTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-                                    cloudMat.alphaMap = cloudTexture;
-                                    cloudMat.needsUpdate = true;
-                                },
-                                undefined,
-                                (error) => console.warn('Earth cloud map could not be loaded.', error)
-                            );
+                            // Lightweight procedural cloud mask avoids another remote CORS dependency.
+                            const cloudCanvas = document.createElement('canvas');
+                            cloudCanvas.width = 512;
+                            cloudCanvas.height = 256;
+                            const cloudCtx = cloudCanvas.getContext('2d');
+                            cloudCtx.fillStyle = '#000';
+                            cloudCtx.fillRect(0, 0, cloudCanvas.width, cloudCanvas.height);
+                            for (let i = 0; i < 260; i++) {
+                                const x = Math.random() * cloudCanvas.width;
+                                const y = Math.random() * cloudCanvas.height;
+                                const rx = 5 + Math.random() * 24;
+                                const ry = 2 + Math.random() * 9;
+                                const gradient = cloudCtx.createRadialGradient(x, y, 0, x, y, rx);
+                                gradient.addColorStop(0, 'rgba(255,255,255,0.78)');
+                                gradient.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+                                gradient.addColorStop(1, 'rgba(255,255,255,0)');
+                                cloudCtx.fillStyle = gradient;
+                                cloudCtx.beginPath();
+                                cloudCtx.ellipse(x, y, rx, ry, Math.random() * 0.5, 0, Math.PI * 2);
+                                cloudCtx.fill();
+                            }
+                            const cloudTexture = new THREE.CanvasTexture(cloudCanvas);
+                            cloudTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+                            cloudMat.alphaMap = cloudTexture;
+                            cloudMat.needsUpdate = true;
                         }
                     }
                 }
@@ -1225,13 +1243,13 @@
                         opacity: 0.88
                     });
                     planetTextureLoader.load(
-                        'https://play.solarsystemscope.com/textures/download/2k_saturn_ring_alpha.png',
+                        'https://cdn.jsdelivr.net/gh/RTF22/Orrery@master/public/textures/saturn/ring.png',
                         (ringAlpha) => {
                             ringMat.alphaMap = ringAlpha;
                             ringMat.needsUpdate = true;
                         },
                         undefined,
-                        (error) => console.warn('Saturn ring texture could not be loaded.', error)
+                        (error) => console.warn('Saturn ring texture could not be loaded; using procedural ring fallback.', error)
                     );
                     const ring = new THREE.Mesh(ringGeo, ringMat);
                     ring.rotation.x = Math.PI / 2.2; 
