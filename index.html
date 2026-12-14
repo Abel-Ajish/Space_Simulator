@@ -421,7 +421,7 @@
             #planet-info-panel h2 { font-size:15px;margin:5px 0 9px; }
             .fact-row { padding:7px 0; }
             .fact-row span,.fact-row strong { font-size:9px; }
-            #control-guide { width:calc(100vw - 18px);left:9px;bottom:82px; }
+            #control-guide { display:none; }
             .guide-item { font-size:9px; }
             .controls { font-size:8px; }
             .video-container { width:104px;height:78px;right:9px;bottom:82px; }
@@ -555,8 +555,10 @@
         guideToggle.addEventListener('change', (e) => {
             if (!e.target.checked) {
                 guidePanel.classList.add('user-hidden');
+                guidePanel.style.display = 'none';
             } else {
                 guidePanel.classList.remove('user-hidden');
+                guidePanel.style.display = window.matchMedia('(max-width: 760px)').matches ? 'block' : '';
             }
         });
 
