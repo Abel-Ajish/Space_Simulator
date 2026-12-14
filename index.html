@@ -632,10 +632,6 @@
             }
         });
         
-        orbitPathsToggle.addEventListener('change', (e) => {
-            orbitPathMeshes.forEach(path => { path.visible = e.target.checked; });
-        });
-
         // New Starfield Toggle Logic
         starfieldToggle.addEventListener('change', (e) => {
             isStarfieldVisible = e.target.checked;
@@ -805,6 +801,9 @@
         const orbitPathMeshes = [];
         let isCinematic = false;
 
+        orbitPathsToggle.addEventListener('change', (e) => {
+            orbitPathMeshes.forEach(path => { path.visible = e.target.checked; });
+        });
 
         // --- CONTROLS LOGIC ---
         speedSlider.addEventListener('input', (e) => {
